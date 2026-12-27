@@ -93,31 +93,6 @@ class DemoStore {
     const n = this.notifications.find(x => x.id === notifId && x.username === username);
     if (!n) return null; n.is_read = true; return n;
   }
-  async createSupportTicket(ticket) {
-    return this.unwrap(await this.db.from('support_tickets').insert(ticket).select().single());
-  }
-  async getSupportTicket(ticketId) {
-    return this.unwrap(await this.db.from('support_tickets').select('*').eq('id', ticketId).maybeSingle());
-  }
-  async listMySupportTickets(username) {
-    return this.unwrap(await this.db.from('support_tickets').select('*').eq('username', username)
-      .order('created_at', { ascending: false }).limit(100));
-  }
-  async listAllSupportTickets() {
-    return this.unwrap(await this.db.from('support_tickets').select('*')
-      .order('created_at', { ascending: false }).limit(200));
-  }
-  async updateSupportTicket(ticketId, patch) {
-    return this.unwrap(await this.db.from('support_tickets')
-      .update({ ...patch, updated_at: now() }).eq('id', ticketId).select().maybeSingle());
-  }
-  async createSupportMessage(message) {
-    return this.unwrap(await this.db.from('support_messages').insert(message).select().single());
-  }
-  async listSupportMessages(ticketId) {
-    return this.unwrap(await this.db.from('support_messages').select('*').eq('ticket_id', ticketId)
-      .order('created_at', { ascending: true }).limit(200));
-  }
   async createAnnouncement(a) {
     const row = { id: id(), is_active: true, created_at: now(), updated_at: now(), ...a };
     this.announcements.push(row); return row;
@@ -269,6 +244,31 @@ class SupabaseStore {
   async markNotificationRead(notifId, username) {
     return this.unwrap(await this.db.from('notifications').update({ is_read: true })
       .eq('id', notifId).eq('username', username).select().maybeSingle());
+  }
+  async createSupportTicket(ticket) {
+    return this.unwrap(await this.db.from('support_tickets').insert(ticket).select().single());
+  }
+  async getSupportTicket(ticketId) {
+    return this.unwrap(await this.db.from('support_tickets').select('*').eq('id', ticketId).maybeSingle());
+  }
+  async listMySupportTickets(username) {
+    return this.unwrap(await this.db.from('support_tickets').select('*').eq('username', username)
+      .order('created_at', { ascending: false }).limit(100));
+  }
+  async listAllSupportTickets() {
+    return this.unwrap(await this.db.from('support_tickets').select('*')
+      .order('created_at', { ascending: false }).limit(200));
+  }
+  async updateSupportTicket(ticketId, patch) {
+    return this.unwrap(await this.db.from('support_tickets')
+      .update({ ...patch, updated_at: now() }).eq('id', ticketId).select().maybeSingle());
+  }
+  async createSupportMessage(message) {
+    return this.unwrap(await this.db.from('support_messages').insert(message).select().single());
+  }
+  async listSupportMessages(ticketId) {
+    return this.unwrap(await this.db.from('support_messages').select('*').eq('ticket_id', ticketId)
+      .order('created_at', { ascending: true }).limit(200));
   }
   async createAnnouncement(a) {
     return this.unwrap(await this.db.from('announcements').insert(a).select().single());

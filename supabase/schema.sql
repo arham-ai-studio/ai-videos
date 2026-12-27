@@ -156,3 +156,8 @@ on conflict (id) do update
       file_size_limit = 20971520,
       allowed_mime_types = array['image/png', 'image/jpeg', 'image/webp',
                                  'text/plain', 'video/mp4', 'video/webm'];
+
+-- Server (service_role) table access; RLS still denies anon/authenticated.
+grant usage on schema public to service_role;
+grant all on all tables in schema public to service_role;
+grant all on all sequences in schema public to service_role;
