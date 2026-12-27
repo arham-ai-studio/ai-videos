@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Videos</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand" id="brand">AI Videos</div>
+  <nav class="mainnav">
+    <button data-page="showcase" class="navbtn">Showcase</button>
+    <button data-page="my" class="navbtn">My Submissions</button>
+    <button data-page="jobs" class="navbtn">Jobs</button>
+    <button data-page="submit" class="navbtn primary-nav">Submit Video</button>
+    <button data-page="support" class="navbtn">Support</button>
+    <button data-page="admin" class="navbtn hidden" id="adminNav">Admin Panel <span id="adminSupportBadge" class="badge-inline hidden">0</span></button>
+  </nav>
+  <div class="userbox">
+    <button id="bell" class="bell hidden" title="Notifications">🔔<span id="bellBadge" class="badge hidden">0</span></button>
+    <span id="whoami"></span>
+    <button id="logoutBtn" class="btn ghost hidden">Logout</button>
+    <button id="loginBtn" class="btn">Login</button>
+  </div>
+</header>
+<div id="notifPanel" class="notif-panel hidden"></div>
+<div id="demoBanner" class="demo-banner hidden">Demo mode — data is in memory only and resets when the server restarts.</div>
+<div id="announcementBar"></div>
+
+<main class="wrap">
+  <!-- Login -->
+  <section id="page-login" class="page hidden">
+    <div class="card narrow">
+      <h1>Welcome to AI Videos</h1>
+      <p>Enter a username to continue. New username? Your account is created automatically. No email, no password.</p>
+      <label>Username
+        <input id="loginUsername" type="text" placeholder="e.g. arham123" autocomplete="username">
+      </label>
+      <div id="adminPinWrap" class="hidden">
+        <label>Admin PIN
+          <input id="adminPin" type="password" placeholder="Enter admin PIN" autocomplete="current-password">
+        </label>
+      </div>
+      <button id="doLogin" class="btn big">Continue</button>
+      <p class="error" id="loginError"></p>
+    </div>
+  </section>
+
+  <!-- Showcase -->
+  <section id="page-showcase" class="page">
+    <h1>Showcase</h1>
+    <p class="muted">Latest approved videos from our users.</p>
+    <div id="showcaseGrid" class="grid"></div>
+    <p id="showcaseEmpty" class="empty hidden">No approved videos yet.</p>
+  </section>
+
+  <!-- My Submissions -->
+  <section id="page-my" class="page hidden">
+    <h1>My Submissions</h1>
+    <div class="tabs">
+      <button data-filter="all" class="tab active">All Videos</button>
+      <button data-filter="approved" class="tab">Approved</button>
+      <button data-filter="rejected" class="tab">Rejected</button>
+      <button data-filter="under_review" class="tab">Under Review</button>
+    </div>
+    <div id="myGrid" class="grid"></div>
+    <p id="myEmpty" class="empty hidden">No videos yet.</p>
+  </section>
+
+  <!-- Jobs -->
+  <section id="page-jobs" class="page hidden">
+    <h1>Jobs</h1>
+    <p class="muted">Claim an open job, upload your video work, and wait for admin review.</p>
+    <div id="jobsList" class="jobs"></div>
+    <p id="jobsEmpty" class="empty hidden">No jobs yet.</p>
+  </section>
+
+  <!-- Submit -->
+  <section id="page-submit" class="page hidden">
+    <h1>Submit Video</h1>
+    <div class="card">
+      <label>Video title
+        <input id="submitTitle" type="text" placeholder="Give your video a title" maxlength="120">
+      </label>
+      <div id="dropzone" class="dropzone">
+        <p><strong>Drag &amp; drop your video here</strong></p>
+        <p class="muted max-size-hint">Short and long videos welcome. MP4/WebM, max 100 MB.</p>
+        <button id="chooseFile" class="btn ghost" type="button">Choose File</button>
+        <input id="fileInput" type="file" accept="video/mp4,video/webm,.mp4,.webm" hidden>
+        <p id="fileName" class="muted"></p>
+      </div>
+      <div class="progress-wrap hidden" id="progressWrap">
+        <div class="progress"><div id="progressBar"></div></div>
+        <span id="progressText">0%</span>
+      </div>
+      <button id="doSubmit" class="btn big">Submit Video</button>
+      <p class="error" id="submitError"></p>
+      <p class="success" id="submitSuccess"></p>
+    </div>
+  </section>
+
+  <!-- Support -->
+  <section id="page-support" class="page hidden">
+    <h1>Support</h1>
+    <p class="muted">Message the admin here. Bug report or plain message — admin replies on this page, and you get a notification.</p>
+    <div class="card">
+      <h2>New Message</h2>
+      <label>Type
+        <select id="supportType">
+          <option value="general">General message</option>
+          <option value="bug">Bug report</option>
+        </select>
+      </label>
+      <label>Title (optional) <input id="supportTitle" type="text" maxlength="160" placeholder="Short title, or leave blank"></label>
+      <label>Your message / what happened
+        <textarea id="supportDesc" rows="4" placeholder="Write your message. For a bug: what happened, step by step?"></textarea>
+      </label>
+      <div id="supportBugFields" class="hidden">
+        <label>Error text (copy exact error, if any)
+          <textarea id="supportErrorText" rows="3" placeholder="Paste the exact error message here"></textarea>
+        </label>
+        <label>What you tried
+          <textarea id="supportTried" rows="2" placeholder="What did you already try to fix it?"></textarea>
+        </label>
+      </div>
+      <label>Attachment (optional: screenshot PNG/JPG/WebP, TXT/LOG, MP4/WebM, max 20 MB)
+        <input id="supportFile" type="file" accept="image/png,image/jpeg,image/webp,text/plain,.log,video/mp4,video/webm">
+      </label>
+      <button id="doSupportSend" class="btn big">Send to Admin</button>
+      <p class="error" id="supportError"></p>
+      <p class="success" id="supportSuccess"></p>
+    </div>
+    <h2>My Messages</h2>
+    <div id="myTickets"></div>
+    <p id="myTicketsEmpty" class="empty hidden">No support messages yet.</p>
+  </section>
+
+  <!-- Admin -->
+  <section id="page-admin" class="page hidden">
+    <h1>Admin Panel</h1>
+    <h2>Announcements</h2>
+    <div class="card">
+      <label>Announcement title <input id="annTitle" type="text" maxlength="160" placeholder="e.g. New job type today"></label>
+      <label>Announcement message
+        <textarea id="annBody" rows="3" placeholder="Write the announcement every worker must follow..."></textarea>
+      </label>
+      <button id="doPostAnnouncement" class="btn">Post Announcement</button>
+      <p class="error" id="annError"></p>
+      <p class="success" id="annSuccess"></p>
+    </div>
+    <div id="adminAnnouncements"></div>
+    <p id="adminAnnouncementsEmpty" class="empty hidden">No announcements yet.</p>
+    <h2>Support Inbox <span id="adminSupportCount" class="status under_review hidden"></span></h2>
+    <div id="adminTickets"></div>
+    <p id="adminTicketsEmpty" class="empty hidden">No support messages.</p>
+    <h2>Pending Video Submissions</h2>
+    <div id="adminPendingVideos" class="grid"></div>
+    <p id="adminPendingEmpty" class="empty hidden">No pending videos.</p>
+
+    <h2>Pending Job Submissions</h2>
+    <div id="adminPendingJobs" class="grid"></div>
+    <p id="adminPendingJobsEmpty" class="empty hidden">No pending job submissions.</p>
+
+    <h2>Post a Job</h2>
+    <div class="card">
+      <label>Job title <input id="jobTitle" type="text" maxlength="120"></label>
+      <label>Description <textarea id="jobDesc" rows="3"></textarea></label>
+      <label>Deadline <input id="jobDeadline" type="date"></label>
+      <label>Video length needed
+        <select id="jobVideoKind">
+          <option value="any">Any length</option>
+          <option value="short">Short video needed (1 minute or less)</option>
+          <option value="long">Long video needed (over 1 minute)</option>
+        </select>
+      </label>
+      <label>Target duration (optional) <input id="jobTargetDuration" type="text" maxlength="80" placeholder="e.g. 2-3 minutes"></label>
+      <button id="doPostJob" class="btn">Post Job</button>
+      <p class="error" id="jobError"></p>
+      <p class="success" id="jobSuccess"></p>
+    </div>
+
+    <h2>All Jobs</h2>
+    <div id="adminJobs" class="jobs"></div>
+
+    <h2>Approved Videos</h2>
+    <div id="adminApproved" class="grid"></div>
+    <h2>Rejected Videos</h2>
+    <div id="adminRejected" class="grid"></div>
+
+  </section>
+</main>
+
+<!-- Resubmit / job-work upload modal -->
+<div id="uploadModal" class="modal hidden">
+  <div class="modal-card">
+    <h2 id="modalTitle">Upload Video</h2>
+    <p class="muted max-size-hint">Short and long videos welcome. MP4/WebM, max 100 MB.</p>
+    <input id="modalFile" type="file" accept="video/mp4,video/webm,.mp4,.webm">
+    <div class="progress-wrap hidden" id="modalProgressWrap">
+      <div class="progress"><div id="modalProgressBar"></div></div>
+      <span id="modalProgressText">0%</span>
+    </div>
+    <p class="error" id="modalError"></p>
+    <div class="row">
+      <button id="modalUpload" class="btn">Upload</button>
+      <button id="modalCancel" class="btn ghost">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script src="/app.js"></script>
+</body>
+</html>
