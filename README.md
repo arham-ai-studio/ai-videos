@@ -22,13 +22,13 @@ Jobs | Submit Video | Support.
   `videos` storage bucket is private; uploads use server-issued signed
   upload URLs and playback uses server-generated signed URLs.
 - Sessions are signed, httpOnly cookies (`SESSION_SECRET`).
-- Admin logs in through the same login form: type the username `admin`,
+- Admin logs in through the same login form: type the username `adminbossbro`,
   and logs in as admin directly (no PIN, Boss order 2026-12-27). All admin APIs are
   enforced on the server (normal users get 403).
 
 > **Honest note on username-only login:** this is the chosen spec — anyone
 > who types an existing username can act as that user, because there is no
-> password, and anyone typing username `admin` becomes admin. Do not
+> password, and anyone typing username `adminbossbro` becomes admin. Do not
 > share the admin login publicly. Keep that in mind
 > before using this for anything sensitive.
 
@@ -83,7 +83,7 @@ npm run demo       # DEMO_MODE=true, in-memory data
 ```
 
 Open `http://localhost:3000`. Log in with any username. For admin, log in
-with username `admin` (no PIN). Demo starts with an empty Showcase and no Jobs, and demo
+with username `adminbossbro` (no PIN). Demo starts with an empty Showcase and no Jobs, and demo
 data resets when the server restarts. Never run demo mode in production.
 
 ### Tests

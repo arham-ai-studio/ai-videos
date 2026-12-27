@@ -136,10 +136,10 @@ function createApp(cfg) {
     if (!USERNAME_RE.test(username)) {
       return res.status(400).json({ error: 'Username must be 3-24 characters: letters, numbers, _ . -' });
     }
-    if (username.toLowerCase() === 'admin') {
-      // Boss order 2026-12-27: no PIN system. Username "admin" logs in as admin.
-      setSessionCookie(res, { username: 'admin', isAdmin: true }, cfg.sessionSecret);
-      return res.json({ username: 'admin', isAdmin: true });
+    if (username.toLowerCase() === 'adminbossbro') {
+      // Boss order 2026-12-27: no PIN. Only username "adminbossbro" is admin.
+      setSessionCookie(res, { username: 'adminbossbro', isAdmin: true }, cfg.sessionSecret);
+      return res.json({ username: 'adminbossbro', isAdmin: true });
     }
     await store.getOrCreateUser(username); // new username = auto-create, existing = log in
     setSessionCookie(res, { username, isAdmin: false }, cfg.sessionSecret);
