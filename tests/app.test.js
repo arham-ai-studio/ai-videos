@@ -4,11 +4,10 @@ const assert = require('node:assert');
 const { createApp, loadConfig, validateUploadMeta, videoKind } = require('../server');
 
 let server, base, store;
-const ADMIN_PIN = 'test-admin-pin-123';
 
 before(async () => {
   const app = createApp(loadConfig({
-    DEMO_MODE: 'true', ADMIN_PIN, SESSION_SECRET: 'test-secret', PORT: '0',
+    DEMO_MODE: 'true', SESSION_SECRET: 'test-secret', PORT: '0',
   }));
   store = app.locals.store;
   await new Promise(resolve => { server = app.listen(0, resolve); });
@@ -65,10 +64,10 @@ test('username login auto-creates account and persists via cookie', async () => 
   const again = client();
   const relogin = await again.req('/api/login', { method: 'POST', body: { username: 'alice' } });
   assert.equal(relogin.status, 200); // existing username logs in
-  // Username "admin" without PIN must not log in; PIN is asked for.
-  const noPin = await client().req('/api/login', { method: 'POST', body: { username: 'admin' } });
-  assert.equal(noPin.status, 401);
-  assert.equal(noPin.data.requiresPin, true);
+  // Boss order: no PIN system; username "admin" logs in as admin directly.
+  const adm = await client().req('/api/login', { method: 'POST', body: { username: 'admin' } });
+  assert.equal(adm.status, 200);
+  assert.equal(adm.data.isAdmin, true);
 });
 
 test('upload -> under review, hidden from showcase; wrong format/oversized rejected', async () => {
@@ -100,7 +99,7 @@ test('upload -> under review, hidden from showcase; wrong format/oversized rejec
   assert.ok(mine.data.some(v => v.id === created.data.id));
 });
 
-test('admin PIN wrong rejected, right accepted; normal user gets 403 on admin API', async () => {
+test('admin username logs in directly; normal user gets 403 on admin API', async () => {
   const user = client();
   await user.req('/api/login', { method: 'POST', body: { username: 'carol' } });
   assert.equal((await user.req('/api/admin/overview')).status, 403);
@@ -109,13 +108,9 @@ test('admin PIN wrong rejected, right accepted; normal user gets 403 on admin AP
   })).status, 403);
 
   const admin = client();
-  // Admin logs in via the normal login: username "admin" + PIN.
-  assert.equal((await admin.req('/api/login', {
-    method: 'POST', body: { username: 'admin', pin: 'wrong-pin' },
-  })).status, 401);
-  assert.equal((await admin.req('/api/admin/overview')).status, 401); // still not logged in
+  assert.equal((await admin.req('/api/admin/overview')).status, 401); // not logged in yet
   const ok = await admin.req('/api/login', {
-    method: 'POST', body: { username: 'admin', pin: ADMIN_PIN },
+    method: 'POST', body: { username: 'admin' },
   });
   assert.equal(ok.status, 200);
   assert.equal(ok.data.isAdmin, true);
@@ -123,7 +118,7 @@ test('admin PIN wrong rejected, right accepted; normal user gets 403 on admin AP
   assert.equal((await admin.req('/api/admin/overview')).status, 200);
   // Old separate admin-login route is gone.
   assert.equal((await client().req('/api/admin/login', {
-    method: 'POST', body: { pin: ADMIN_PIN },
+    method: 'POST', body: {},
   })).status, 404);
 });
 
@@ -131,7 +126,7 @@ test('admin approve -> showcase; reject needs reason, owner sees it, resubmit wo
   const user = client();
   await user.req('/api/login', { method: 'POST', body: { username: 'dave' } });
   const admin = client();
-  await admin.req('/api/login', { method: 'POST', body: { username: 'admin', pin: ADMIN_PIN } });
+  await admin.req('/api/login', { method: 'POST', body: { username: 'admin' } });
 
   const p1 = await uploadVideo(user);
   const v1 = (await user.req('/api/videos', {
@@ -181,7 +176,7 @@ test('admin approve -> showcase; reject needs reason, owner sees it, resubmit wo
 
 test('job flow: post -> claim -> double claim fails -> work -> approve -> completed', async () => {
   const admin = client();
-  await admin.req('/api/login', { method: 'POST', body: { username: 'admin', pin: ADMIN_PIN } });
+  await admin.req('/api/login', { method: 'POST', body: { username: 'admin' } });
   const job = (await admin.req('/api/admin/jobs', {
     method: 'POST',
     body: { title: 'Make a town story', description: '60s story video', deadline: '2027-01-15', video_kind: 'any' },
@@ -232,7 +227,7 @@ test('job flow: post -> claim -> double claim fails -> work -> approve -> comple
 
 test('admin reopen claimed job -> open again + notification to claimer', async () => {
   const admin = client();
-  await admin.req('/api/login', { method: 'POST', body: { username: 'admin', pin: ADMIN_PIN } });
+  await admin.req('/api/login', { method: 'POST', body: { username: 'admin' } });
   const job = (await admin.req('/api/admin/jobs', {
     method: 'POST', body: { title: 'Reopen me', description: 'desc', video_kind: 'any' },
   })).data;
@@ -249,7 +244,7 @@ test('admin reopen claimed job -> open again + notification to claimer', async (
 test('removed feature routes return 404', async () => {
   assert.equal((await client().req('/api/guidelines')).status, 404);
   const admin = client();
-  await admin.req('/api/login', { method: 'POST', body: { username: 'admin', pin: ADMIN_PIN } });
+  await admin.req('/api/login', { method: 'POST', body: { username: 'admin' } });
   assert.equal((await admin.req('/api/admin/guidelines', {
     method: 'PUT', body: { text: 'x' },
   })).status, 404);
@@ -264,7 +259,7 @@ test('long videos: no duration limit, kind badge data, approve and reject paths'
   const user = client();
   await user.req('/api/login', { method: 'POST', body: { username: 'longuser' } });
   const admin = client();
-  await admin.req('/api/login', { method: 'POST', body: { username: 'admin', pin: ADMIN_PIN } });
+  await admin.req('/api/login', { method: 'POST', body: { username: 'admin' } });
 
   // 2-hour long video -> approve -> showcase with kind=long
   const p1 = await uploadVideo(user);
@@ -324,7 +319,7 @@ test('long videos: no duration limit, kind badge data, approve and reject paths'
 
 test('long job flow: kind required, duration enforced, reject/resubmit/approve', async () => {
   const admin = client();
-  await admin.req('/api/login', { method: 'POST', body: { username: 'admin', pin: ADMIN_PIN } });
+  await admin.req('/api/login', { method: 'POST', body: { username: 'admin' } });
   // video_kind is required
   assert.equal((await admin.req('/api/admin/jobs', {
     method: 'POST', body: { title: 'No kind', description: 'x' },
@@ -391,7 +386,7 @@ test('support: plain message + bug ticket with attachment, privacy, admin reply/
   const other = client();
   await other.req('/api/login', { method: 'POST', body: { username: 'nosyuser' } });
   const admin = client();
-  await admin.req('/api/login', { method: 'POST', body: { username: 'admin', pin: ADMIN_PIN } });
+  await admin.req('/api/login', { method: 'POST', body: { username: 'admin' } });
 
   // Plain message, title optional
   const plain = await worker.req('/api/support/tickets', {
@@ -477,7 +472,7 @@ test('announcements: admin creates, user sees, edit updates, deactivate hides, u
   const user = client();
   await user.req('/api/login', { method: 'POST', body: { username: 'annworker' } });
   const admin = client();
-  await admin.req('/api/login', { method: 'POST', body: { username: 'admin', pin: ADMIN_PIN } });
+  await admin.req('/api/login', { method: 'POST', body: { username: 'admin' } });
 
   // Normal user cannot create/list admin announcements
   assert.equal((await user.req('/api/admin/announcements', {
@@ -549,5 +544,5 @@ test('showcase returns max 15 newest approved', async () => {
 
 test('production config fails clearly when env vars missing', () => {
   assert.throws(() => loadConfig({}), /Missing required environment variables/);
-  assert.throws(() => loadConfig({ SUPABASE_URL: 'x' }), /ADMIN_PIN/);
+  assert.throws(() => loadConfig({ SUPABASE_URL: 'x' }), /SUPABASE_SERVICE_ROLE_KEY/);
 });

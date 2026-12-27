@@ -76,31 +76,16 @@ async function refreshMe() {
   if (me.username && !me.isAdmin) refreshNotifications();
   loadAnnouncements();
 }
-// Typing the username "admin" reveals the PIN field; normal users never see it.
-$('loginUsername').addEventListener('input', () => {
-  const isAdminName = $('loginUsername').value.trim().toLowerCase() === 'admin';
-  $('adminPinWrap').classList.toggle('hidden', !isAdminName);
-  if (!isAdminName) $('adminPin').value = '';
-});
 $('doLogin').addEventListener('click', async () => {
   $('loginError').textContent = '';
   const username = $('loginUsername').value.trim();
-  if (username.toLowerCase() === 'admin' && !$('adminPin').value) {
-    $('adminPinWrap').classList.remove('hidden');
-    $('loginError').textContent = 'Enter the admin PIN to continue.';
-    $('adminPin').focus();
-    return;
-  }
   try {
     const body = { username };
-    if (username.toLowerCase() === 'admin') body.pin = $('adminPin').value;
     const result = await api('/api/login', { method: 'POST', body });
-    $('adminPin').value = '';
     await refreshMe(); showPage(result.isAdmin ? 'admin' : 'showcase');
   } catch (e) { $('loginError').textContent = e.message; }
 });
 $('loginUsername').addEventListener('keydown', e => { if (e.key === 'Enter') $('doLogin').click(); });
-$('adminPin').addEventListener('keydown', e => { if (e.key === 'Enter') $('doLogin').click(); });
 $('logoutBtn').addEventListener('click', async () => {
   await api('/api/logout', { method: 'POST' });
   await refreshMe(); showPage('showcase');

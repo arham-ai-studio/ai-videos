@@ -23,13 +23,13 @@ Jobs | Submit Video | Support.
   upload URLs and playback uses server-generated signed URLs.
 - Sessions are signed, httpOnly cookies (`SESSION_SECRET`).
 - Admin logs in through the same login form: type the username `admin`,
-  and the site asks for the secret PIN (`ADMIN_PIN`). Wrong PIN is
-  rejected; normal usernames never need a PIN. All admin APIs are
+  and logs in as admin directly (no PIN, Boss order 2026-12-27). All admin APIs are
   enforced on the server (normal users get 403).
 
 > **Honest note on username-only login:** this is the chosen spec — anyone
 > who types an existing username can act as that user, because there is no
-> password. Only the admin account is PIN-protected. Keep that in mind
+> password, and anyone typing username `admin` becomes admin. Do not
+> share the admin login publicly. Keep that in mind
 > before using this for anything sensitive.
 
 ## Environment variables
@@ -40,7 +40,6 @@ Set these on your host (names only — never commit real values):
 |---|---|
 | `SUPABASE_URL` | Your Supabase project URL |
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase service-role key (secret, server-only) |
-| `ADMIN_PIN` | Secret PIN asked for when logging in as username `admin` — pick a long one |
 | `SESSION_SECRET` | Long random string for signing session cookies |
 | `PORT` | Port to listen on (most hosts set this for you) |
 | `DEMO_MODE` | `true` only for local testing without Supabase. Never in production |
@@ -64,7 +63,7 @@ set, the server refuses to start and tells you exactly which ones are missing.
    - **Project URL** → set as `SUPABASE_URL`
    - **service_role key** → set as `SUPABASE_SERVICE_ROLE_KEY`
      (this is a secret — never share it, never put it in frontend code)
-4. Choose your admin PIN and set it as `ADMIN_PIN`, and a long random
+4. Set a long random
    `SESSION_SECRET`.
 
 ## Run it
@@ -84,8 +83,7 @@ npm run demo       # DEMO_MODE=true, in-memory data
 ```
 
 Open `http://localhost:3000`. Log in with any username. For admin, log in
-with username `admin` and PIN `demo-admin-pin` (unless you set
-`ADMIN_PIN`). Demo starts with an empty Showcase and no Jobs, and demo
+with username `admin` (no PIN). Demo starts with an empty Showcase and no Jobs, and demo
 data resets when the server restarts. Never run demo mode in production.
 
 ### Tests

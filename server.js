@@ -30,7 +30,6 @@ function loadConfig(env = process.env) {
     port: Number(env.PORT || 3000),
     supabaseUrl: env.SUPABASE_URL || '',
     serviceRoleKey: env.SUPABASE_SERVICE_ROLE_KEY || '',
-    adminPin: env.ADMIN_PIN || '',
     sessionSecret: env.SESSION_SECRET || '',
     maxUploadMb: Number(env.MAX_UPLOAD_MB || DEFAULT_MAX_UPLOAD_MB),
   };
@@ -39,14 +38,12 @@ function loadConfig(env = process.env) {
   }
   cfg.maxBytes = Math.floor(cfg.maxUploadMb * 1024 * 1024);
   if (demo) {
-    cfg.adminPin = cfg.adminPin || 'demo-admin-pin';
     cfg.sessionSecret = cfg.sessionSecret || 'demo-session-secret-change-me';
     return cfg;
   }
   const missing = [];
   if (!cfg.supabaseUrl) missing.push('SUPABASE_URL');
   if (!cfg.serviceRoleKey) missing.push('SUPABASE_SERVICE_ROLE_KEY');
-  if (!cfg.adminPin) missing.push('ADMIN_PIN');
   if (!cfg.sessionSecret) missing.push('SESSION_SECRET');
   if (missing.length) {
     throw new Error(
@@ -140,14 +137,7 @@ function createApp(cfg) {
       return res.status(400).json({ error: 'Username must be 3-24 characters: letters, numbers, _ . -' });
     }
     if (username.toLowerCase() === 'admin') {
-      // Admin logs in through the normal form: username "admin" + secret PIN.
-      const pin = String(req.body.pin || '');
-      if (!pin) {
-        return res.status(401).json({ error: 'Enter the admin PIN to continue.', requiresPin: true });
-      }
-      const ok = pin.length === cfg.adminPin.length &&
-        crypto.timingSafeEqual(Buffer.from(pin), Buffer.from(cfg.adminPin));
-      if (!ok) return res.status(401).json({ error: 'Wrong admin PIN.', requiresPin: true });
+      // Boss order 2026-12-27: no PIN system. Username "admin" logs in as admin.
       setSessionCookie(res, { username: 'admin', isAdmin: true }, cfg.sessionSecret);
       return res.json({ username: 'admin', isAdmin: true });
     }
@@ -661,7 +651,7 @@ if (require.main === module) {
   const cfg = loadConfig();
   createApp(cfg).listen(cfg.port, () => {
     console.log(`Video Submissions running on http://localhost:${cfg.port}` +
-      (cfg.demo ? ' (DEMO_MODE: in-memory data, admin PIN = ADMIN_PIN or "demo-admin-pin")' : ''));
+      (cfg.demo ? ' (DEMO_MODE: in-memory data)' : ''));
   });
 }
 
