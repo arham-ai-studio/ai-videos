@@ -75,21 +75,24 @@
   <section id="page-submit" class="page hidden">
     <h1>Submit Video</h1>
     <div class="card">
-      <label>Video title
+      <label>Video title <span class="muted">(single video only — bulk me title filename se banega)</span>
         <input id="submitTitle" type="text" placeholder="Give your video a title" maxlength="120">
       </label>
       <div id="dropzone" class="dropzone">
-        <p><strong>Drag &amp; drop your video here</strong></p>
-        <p class="muted max-size-hint">Short and long videos welcome. MP4/WebM, max 100 MB.</p>
-        <button id="chooseFile" class="btn ghost" type="button">Choose File</button>
-        <input id="fileInput" type="file" accept="video/mp4,video/webm,.mp4,.webm" hidden>
+        <p><strong>Drag &amp; drop your videos here — bulk upload</strong></p>
+        <p class="muted max-size-hint">Short and long videos welcome. MP4/WebM, max 50 MB each.</p>
+        <p class="muted">Select many files at once. They upload one by one automatically.</p>
+        <button id="chooseFile" class="btn ghost" type="button">Choose Files</button>
+        <input id="fileInput" type="file" accept="video/mp4,video/webm,.mp4,.webm" multiple hidden>
         <p id="fileName" class="muted"></p>
       </div>
+      <div id="bulkQueue"></div>
       <div class="progress-wrap hidden" id="progressWrap">
         <div class="progress"><div id="progressBar"></div></div>
         <span id="progressText">0%</span>
       </div>
-      <button id="doSubmit" class="btn big">Submit Video</button>
+      <button id="doSubmit" class="btn big">Submit Video(s)</button>
+      <button id="retryFailed" class="btn ghost big hidden" type="button">Retry Failed</button>
       <p class="error" id="submitError"></p>
       <p class="success" id="submitSuccess"></p>
     </div>

@@ -227,38 +227,106 @@ function progressUI(wrapId, barId, textId) {
   };
 }
 
-/* ---------- submit page ---------- */
-let submitFile = null;
+/* ---------- submit page (single + bulk queue) ---------- */
+let queue = []; // {id,file,title,status,progress,error}
+let queueSeq = 0, submitting = false;
 const dz = $('dropzone');
+const titleFromFile = name => name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim().slice(0, 120) || 'Video';
 $('chooseFile').addEventListener('click', () => $('fileInput').click());
-$('fileInput').addEventListener('change', e => setSubmitFile(e.target.files[0]));
+$('fileInput').addEventListener('change', e => { addFiles(e.target.files); e.target.value = ''; });
 dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag'); });
 dz.addEventListener('dragleave', () => dz.classList.remove('drag'));
 dz.addEventListener('drop', e => {
   e.preventDefault(); dz.classList.remove('drag');
-  setSubmitFile(e.dataTransfer.files[0]);
+  addFiles(e.dataTransfer.files);
 });
-function setSubmitFile(file) {
-  submitFile = file || null;
-  $('submitError').textContent = submitFile ? (validateFile(submitFile) || '') : '';
-  $('fileName').textContent = submitFile
-    ? `${submitFile.name} (${(submitFile.size / 1024 / 1024).toFixed(1)} MB)` : '';
-}
-$('doSubmit').addEventListener('click', async () => {
+function addFiles(fileList) {
+  const files = [...(fileList || [])];
+  if (!files.length) return;
+  for (const file of files) {
+    const err = validateFile(file);
+    queue.push({ id: ++queueSeq, file, title: titleFromFile(file.name),
+      status: err ? 'failed' : 'waiting', progress: 0, error: err || '' });
+  }
   $('submitError').textContent = ''; $('submitSuccess').textContent = '';
-  const title = $('submitTitle').value.trim();
-  if (!title) { $('submitError').textContent = 'Please enter a video title.'; return; }
-  const err = validateFile(submitFile);
-  if (err) { $('submitError').textContent = err; return; }
-  $('doSubmit').disabled = true;
-  try {
-    const { storagePath, durationSeconds } = await uploadFile(submitFile,
-      progressUI('progressWrap', 'progressBar', 'progressText'));
-    await api('/api/videos', { method: 'POST', body: { title, storagePath, durationSeconds } });
-    $('submitSuccess').textContent = 'Submitted! Your video is now Under Review.';
-    $('submitTitle').value = ''; setSubmitFile(null); $('fileInput').value = '';
-  } catch (e) { $('submitError').textContent = e.message; }
-  $('doSubmit').disabled = false;
+  renderQueue();
+}
+function renderQueue() {
+  const totalMb = queue.reduce((s, q) => s + q.file.size, 0) / 1024 / 1024;
+  $('fileName').textContent = queue.length
+    ? `${queue.length} file(s) selected (${totalMb.toFixed(1)} MB total)` : '';
+  $('bulkQueue').innerHTML = queue.map(q => `
+    <div class="queue-item" data-qid="${q.id}">
+      <div class="queue-head">
+        <span class="queue-name">${esc(q.file.name)}</span>
+        <span class="muted">${(q.file.size / 1024 / 1024).toFixed(1)} MB</span>
+        <span class="status ${q.status === 'done' ? 'approved' : q.status === 'failed' ? 'rejected' : 'under_review'}">${
+          { waiting: 'Waiting', uploading: 'Uploading ' + q.progress + '%', done: 'Submitted ✓', failed: 'Failed' }[q.status]}</span>
+        ${q.status === 'failed' && !validateFile(q.file) ? `<button class="btn small" data-retry="${q.id}">Retry</button>` : ''}
+        ${!submitting && q.status !== 'done' ? `<button class="btn small ghost" data-remove="${q.id}">Remove</button>` : ''}
+      </div>
+      <div class="progress queue-progress"><div style="width:${q.status === 'done' ? 100 : q.progress}%"></div></div>
+      ${q.error ? `<p class="error">${esc(q.error)}</p>` : ''}
+    </div>`).join('');
+  document.querySelectorAll('[data-retry]').forEach(b =>
+    b.addEventListener('click', () => {
+      const q = queue.find(x => x.id == b.dataset.retry);
+      if (q) { q.status = 'waiting'; q.error = ''; q.progress = 0; renderQueue(); runQueue(); }
+    }));
+  document.querySelectorAll('[data-remove]').forEach(b =>
+    b.addEventListener('click', () => {
+      queue = queue.filter(x => x.id != b.dataset.remove); renderQueue();
+    }));
+  const failedRetryable = queue.some(q => q.status === 'failed' && !validateFile(q.file));
+  $('retryFailed').classList.toggle('hidden', !failedRetryable || submitting);
+  const done = queue.filter(q => q.status === 'done').length;
+  if (queue.length) {
+    $('progressWrap').classList.remove('hidden');
+    const pct = Math.round((done / queue.length) * 100);
+    $('progressBar').style.width = pct + '%';
+    $('progressText').textContent = `${done}/${queue.length} submitted`;
+  } else $('progressWrap').classList.add('hidden');
+}
+async function runQueue() {
+  if (submitting) return;
+  submitting = true; $('doSubmit').disabled = true; renderQueue();
+  for (const q of queue) {
+    if (q.status !== 'waiting') continue;
+    q.status = 'uploading'; q.progress = 0; q.error = ''; renderQueue();
+    try {
+      const singleTitle = queue.length === 1 ? $('submitTitle').value.trim() : '';
+      const { storagePath, durationSeconds } = await uploadFile(q.file, pct => {
+        q.progress = pct; renderQueue();
+      });
+      await api('/api/videos', { method: 'POST',
+        body: { title: singleTitle || q.title, storagePath, durationSeconds } });
+      q.status = 'done'; q.progress = 100;
+    } catch (e) {
+      q.status = 'failed'; q.error = e.message;
+    }
+    renderQueue();
+  }
+  submitting = false; $('doSubmit').disabled = false;
+  const done = queue.filter(q => q.status === 'done').length;
+  const failed = queue.filter(q => q.status === 'failed').length;
+  if (done) $('submitSuccess').textContent =
+    `${done} video(s) submitted! Now Under Review.${failed ? ` ${failed} failed — retry below.` : ''}`;
+  if (done && !failed) { queue = []; $('submitTitle').value = ''; }
+  renderQueue();
+}
+$('doSubmit').addEventListener('click', () => {
+  $('submitError').textContent = ''; $('submitSuccess').textContent = '';
+  if (!queue.length) { $('submitError').textContent = 'Please choose at least one video file.'; return; }
+  if (queue.length === 1 && !$('submitTitle').value.trim()) {
+    $('submitError').textContent = 'Please enter a video title (or add more files for bulk — title comes from filename).';
+    return;
+  }
+  runQueue();
+});
+$('retryFailed').addEventListener('click', () => {
+  queue.forEach(q => { if (q.status === 'failed' && !validateFile(q.file)) {
+    q.status = 'waiting'; q.error = ''; q.progress = 0; } });
+  renderQueue(); runQueue();
 });
 
 /* ---------- upload modal (resubmit / job work) ---------- */
